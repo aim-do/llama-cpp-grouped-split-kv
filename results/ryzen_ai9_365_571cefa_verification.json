@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "purpose": "End-to-end reproduce.sh --mode quick, multi-concurrency test-backend-ops, mutation dispatch, and standalone CPU mixed-tile masked-NaN K verification on rebased master commit",
+    "base_commit": "571cefad8a0a65ffe1301f55d919b841d0da36bb",
+    "verified_commit": "3dcb0bf3438e15a045c051231757f5a04f3e14cb",
+    "verified_commit_note": "Public commit id. The runs below were made on a local pre-publication commit (2d33876926477f0a4a99845cde73b944fc5e828b) with the identical tree; only the author and committer metadata differ.",
+    "verified_tree_sha": "e2f7c3c72778ae9e162780ab2031c3399512ecec",
+    "patch_file": "patch/grouped-split-kv-master-571cefa.diff",
+    "patch_sha256": "9ce2e5f67d736afa38727d1707387ce312dc70a24c413b569bccc4b4111b2143",
+    "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "cpu_model": "AMD Ryzen AI 9 365 w/ Radeon 880M",
+    "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39"
+  },
+  "reproduce_quick": {
+    "mode": "quick",
+    "variant": "final",
+    "base_commit": "571cefad8a0a65ffe1301f55d919b841d0da36bb",
+    "threads": 8,
+    "test_arg_hardware_concurrency": 16,
+    "touched_file_warnings": 0,
+    "patched_avx2_zmm_count": 0,
+    "flash_attn_ext_tiled_parity_native": {
+      "stock_insns": 2711,
+      "patched_insns": 2711,
+      "stock_simd_gemm_calls": 0,
+      "patched_simd_gemm_calls": 0,
+      "mnemonics_identical": true,
+      "parity_ok": true
+    },
+    "test_backend_ops_native": "6282/6282 tests passed",
+    "test_backend_ops_avx2": "6282/6282 tests passed",
+    "bitwise_probe_launch_check": "OK"
+  },
+  "multi_concurrency_native": {
+    "hw_conc_6_threads_3": "6282/6282 tests passed",
+    "hw_conc_16_threads_8": "6282/6282 tests passed",
+    "hw_conc_18_threads_9": "6282/6282 tests passed"
+  },
+  "mutation_check_hw_conc_16_threads_8": {
+    "mutation": "Added +1.0f to VKQ32[qi * DV] before storing partials in flash-attn-grouped.cpp",
+    "exit_code": 1,
+    "summary": "4681/6282 tests passed",
+    "cases_passed": 4681,
+    "cases_failed_exercising_grouped_chunk": 1601,
+    "cap_64mib_inside_nh32_63_49mib_log": "[FLASH_ATTN_EXT] ERR = 0.010907042 > 0.000500000   FLASH_ATTN_EXT(hsk=256,hsv=256,nh=32,nr23=[4,1],kv=512,nb=63,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0): FAIL",
+    "cap_64mib_above_nh33_65_48mib_log": "FLASH_ATTN_EXT(hsk=256,hsv=256,nh=33,nr23=[4,1],kv=512,nb=63,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0): OK",
+    "cap_boundary_dispatch_verified": true
+  },
+  "cpu_only_mixed_tile_masked_nan_k_check": {
+    "description": "Standalone CPU-only ggml check (outside cross-backend test-backend-ops) with kv=512, nb=5, nh=2, gqa=4, threads=8, masked_from=257 (splits KV tile [256..319] into 1 unmasked key + 63 masked NaN keys) plus fully masked sink row",
+    "with_neg_inf_select": {
+      "exit_code": 0,
+      "output": "masked_from=257 kv=512 nb=5 threads=8 nan_ref=0 nan_grp=0 max_diff=0.000e+00"
+    },
+    "reverted_to_vec_add": {
+      "exit_code": 1,
+      "output": "masked_from=257 kv=512 nb=5 threads=8 nan_ref=0 nan_grp=5120 max_diff=0.000e+00"
+    },
+    "regression_guard_verified": true
+  },
+  "raw_log_excerpts": {
+    "test_native_hc16_tail": [
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=10.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q8_0,type_V=q8_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q4_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q8_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  6282/6282 tests passed",
+      "  Backend CPU: OK",
+      "1/1 backends passed",
+      "OK"
+    ],
+    "test_avx2_hc16_tail": [
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=10.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=bf16,type_V=bf16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q8_0,type_V=q8_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q4_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q8_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  6282/6282 tests passed",
+      "  Backend CPU: OK",
+      "1/1 backends passed",
+      "OK"
+    ],
+    "test_native_hc6_tail": [
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q4_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q8_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  6282/6282 tests passed",
+      "  Backend CPU: OK",
+      "1/1 backends passed",
+      "OK"
+    ],
+    "test_native_hc18_tail": [
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q4_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=4,nr23=[4,1],kv=1024,nb=75,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=q8_0,type_V=q4_0,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0,q_range=20): OK",
+      "  6282/6282 tests passed",
+      "  Backend CPU: OK",
+      "1/1 backends passed",
+      "OK"
+    ],
+    "mutation_hc16_tail": [
+      "  FLASH_ATTN_EXT(hsk=64,hsv=64,nh=8,nr23=[8,1],kv=4096,nb=4,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0)",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=8,nr23=[4,1],kv=4096,nb=8,mask=1,sinks=1,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0)",
+      "  FLASH_ATTN_EXT(hsk=256,hsv=256,nh=4,nr23=[2,1],kv=1024,nb=32,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0)",
+      "  FLASH_ATTN_EXT(hsk=512,hsv=512,nh=4,nr23=[2,1],kv=1024,nb=4,mask=1,sinks=0,max_bias=0.000000,logit_softcap=0.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=1,mask_padded=0)",
+      "  FLASH_ATTN_EXT(hsk=128,hsv=128,nh=1,nr23=[4,1],kv=512,nb=3,mask=1,sinks=1,max_bias=8.000000,logit_softcap=10.000000,prec=f32,type_K=f16,type_V=f16,permute=[0,1,2,3],kv_view=1,v_is_view_of_k=0,n_kv_max=0,q_head_padding=0,mask_heads=4,mask_padded=0)",
+      "  Backend CPU: FAIL",
+      "0/1 backends passed",
+      "FAIL"
+    ]
+  }
+}
